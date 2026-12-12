@@ -5,15 +5,16 @@ final image: a 16-bit TIFF, a 32-bit floating point TIFF for High Dynamic Range
 profiles, a JPEG, a 16-bit PGM/PPM, or the LinearRaw data and preview of a DNG
 file.
 
-The rendering lives in [`rawler/src/imgop/render/`](../rawler/src/imgop/render/).
-It is split into two parts:
+The rendering lives in
+[`rawler/src/imgop/render/`](../rawler/src/imgop/render/). It is split into two
+parts:
 
 - **[`plan`](../rawler/src/imgop/render/plan.rs)** decides which operations are
   applied, in which order and with which parameters. It only reads the metadata
   of the raw image and the `RenderOptions`. The one exception is the estimate of
   a missing white balance, which reads the image data.
-- **[`execute`](../rawler/src/imgop/render/exec.rs)** applies the operations of a
-  `Plan` to the image data. The operations are public functions that work on
+- **[`execute`](../rawler/src/imgop/render/exec.rs)** applies the operations of
+  a `Plan` to the image data. The operations are public functions that work on
   borrowed image data, for example `camera_to_rgb` or `wavelet_denoise`, so they
   can also be used on their own.
 
@@ -137,8 +138,8 @@ minus the dark signal. Steps that don't expect linear reference values, such as
   it (profile tables, matrices, clip, transfer function) is a list of per-pixel
   operations (`PixelOp`). It runs in one pass over the image.
 - **Values stay linear and unclipped** as long as possible. Clipping happens
-  only where it is defined: at the camera white, inside the profile render of SDR
-  profiles, before the transfer function, and in the conversion to integers.
+  only where it is defined: at the camera white, inside the profile render of
+  SDR profiles, before the transfer function, and in the conversion to integers.
 - **Positions are relative to the stage 3 image.** The gain table map and the
   semantic masks refer to the ActiveArea field of view. The executor tracks that
   area through crops and scaling, so each pixel operation gets its relative
@@ -164,8 +165,9 @@ The planner makes these decisions first:
   `Preview`, because it is mapped back onto the stage 3 grid at full size.
 - **White balance:**
   - It is the as-shot white balance. Without one, it is estimated from the image
-    data (`AutoWhiteBalance`, see [`balance.rs`](../rawler/src/imgop/balance.rs)),
-    or it is the white balance for D65 light from the color matrix.
+    data (`AutoWhiteBalance`, see
+    [`balance.rs`](../rawler/src/imgop/balance.rs)), or it is the white balance
+    for D65 light from the color matrix.
   - The coefficients are normalized to a smallest coefficient of 1.0, like the
     camera neutral of DNG readers. White balanced values are limited to 1.0, the
     camera white, so clipped highlights stay neutral.
@@ -256,8 +258,9 @@ OpcodeList1, replacing an existing FixBadPixelsList:
   the reach of the algorithm (5 pixels for AHD, 2 for VNG, 10 for RCD), so the
   result doesn't depend on the tiling. The tiles cover the image except a band
   of the width of the halo at the edges, which is interpolated bilinearly from
-  the 3x3 neighbourhood ([`sensor/border.rs`](../rawler/src/imgop/sensor/border.rs)
-  for AHD, VNG and RCD).
+  the 3x3 neighbourhood
+  ([`sensor/border.rs`](../rawler/src/imgop/sensor/border.rs) for AHD, VNG and
+  RCD).
 - **Partial demosaic:** without operations on the whole stage 3 image (no
   applied OpcodeList3 and no staggered layout), only the DefaultCrop is
   demosaiced, plus a margin of 32 pixels for the interpolation.
@@ -279,8 +282,8 @@ OpcodeList1, replacing an existing FixBadPixelsList:
     columns, `2 1` for offset rows). `FujiRotate` divides it by the doubling,
     for the stage 3 grid.
   - Two cameras (`fuji_rotate_90cw`) store the image turned by 90°. The RAF
-    decoder makes the turn part of the orientation, so the pixels aren't rotated.
-    The EXIF orientation of its metadata includes the turn, too.
+    decoder makes the turn part of the orientation, so the pixels aren't
+    rotated. The EXIF orientation of its metadata includes the turn, too.
   - Layouts 6 to 9 offset rows and columns, the plan fails for them.
 - **OpcodeList3** is applied after the demosaic by the `OpcodeList3` step, for
   example WarpRectilinear and GainMap.
@@ -321,9 +324,9 @@ reduction, the sharpening and the automatic exposure.
   Staggered data on the stage 3 grid is scaled by DefaultScale divided by the
   doubling of the grid, on the grid rotated by 45° (half size) it isn't scaled.
 - **Exposure** ([`exposure.rs`](../rawler/src/imgop/exposure.rs)): the manual
-  exposure, plus the estimate of `--auto-exposure`. All planes of a pixel get the
-  same factor, so the chromaticity stays. A negative exposure follows a curve
-  that keeps white at 1.0.
+  exposure, plus the estimate of `--auto-exposure`. All planes of a pixel get
+  the same factor, so the chromaticity stays. A negative exposure follows a
+  curve that keeps white at 1.0.
 - **Sharpen** ([`sharpen.rs`](../rawler/src/imgop/sharpen.rs)): a Laplacian
   filter on the stabilized luma that fades out near black and white.
 
@@ -336,9 +339,10 @@ The `CameraToRgb` operation ([`color.rs`](../rawler/src/imgop/color.rs)) runs
 these steps for each pixel:
 
 1. Multiply by the white balance and the exposure gain, and clip at the camera
-   white (`gain`). CFA data that was white balanced before the demosaic only gets
-   the gain.
-2. Apply the matrix from `camera_to_output` ([`calibration.rs`](../rawler/src/imgop/calibration.rs)):
+   white (`gain`). CFA data that was white balanced before the demosaic only
+   gets the gain.
+2. Apply the matrix from `camera_to_output`
+   ([`calibration.rs`](../rawler/src/imgop/calibration.rs)):
    - The ColorMatrix, ForwardMatrix and CameraCalibration of the first two
      calibrations are interpolated by the inverse correlated color temperature
      of the white, which is found from the camera neutral.
@@ -360,8 +364,8 @@ these steps for each pixel:
    tables in this order:
 
    1. Limit to the white point (`gain`).
-   2. The gain table map (ProfileGainTableMap2 or ProfileGainTableMap). Its input
-      includes the BaselineExposure.
+   2. The gain table map (ProfileGainTableMap2 or ProfileGainTableMap). Its
+      input includes the BaselineExposure.
    3. **Values above white:**
       - SDR profiles clip at 1.0. With `--highlights compress`, the default, a
         hue-preserving shoulder (`HighlightShoulder`,
@@ -370,11 +374,12 @@ these steps for each pixel:
       - HDR profiles keep their values above 1.0.
    4. ProfileLookTable.
    5. Tone curve: the ProfileToneCurve, or the default curve if the profile has
-      none. A negative BaselineExposure is part of the curve. The curve is applied
-      hue-preserving: the largest and smallest channel are mapped, and the middle
-      one keeps its relative position.
+      none. A negative BaselineExposure is part of the curve. The curve is
+      applied hue-preserving: the largest and smallest channel are mapped, and
+      the middle one keeps its relative position.
    6. RGBTables: 3D lookup tables, weighted by the semantic mask at the pixel's
-      position (see [`rgb_tables.rs`](../rawler/src/dng/profile_render/rgb_tables.rs)).
+      position (see
+      [`rgb_tables.rs`](../rawler/src/dng/profile_render/rgb_tables.rs)).
    7. Matrix from ProPhoto RGB to the output space.
 
    **Without rendering tables**, for example with `--skip-steps tonecurve` and a
@@ -386,9 +391,10 @@ these steps for each pixel:
    - without the TransferFunction step, which gives linear output;
    - for HDR output (see [Values above white](#values-above-white)).
 
-The default tone curve ([`tone_curve.rs`](../rawler/src/dng/profile_render/tone_curve.rs))
-is an S-curve fitted to the tone maps of camera JPEGs. It adds contrast around a
-fixed point and keeps the brightness. Output-referred data doesn't get it.
+The default tone curve
+([`tone_curve.rs`](../rawler/src/dng/profile_render/tone_curve.rs)) is an
+S-curve fitted to the tone maps of camera JPEGs. It adds contrast around a fixed
+point and keeps the brightness. Output-referred data doesn't get it.
 
 ### 9. Without the Calibrate step
 
@@ -420,10 +426,10 @@ They are handled as follows:
   `encode_overrange`, which maps 0.0 to 16.0 into 0.0 to 1.0. The tone curve
   continues with its end slope above 1.0. The rendering keeps the values above
   1.0:
-  - If the output can hold them (`RenderOptions::extended_range`, set by the TIFF
-    writer), the plan leaves out the clip and the transfer function. The result
-    is linear, including values below 0.0 for colors outside the output space,
-    and `RenderedImage::extended_range` is set.
+  - If the output can hold them (`RenderOptions::extended_range`, set by the
+    TIFF writer), the plan leaves out the clip and the transfer function. The
+    result is linear, including values below 0.0 for colors outside the output
+    space, and `RenderedImage::extended_range` is set.
   - Otherwise, the values are clipped before the transfer function, with a
     warning.
 
@@ -513,11 +519,11 @@ Staggered CFA data (`ConvertParams::staggered`, `--staggered`):
 
 - **`demosaic`** (the default): it is demosaiced onto its stage 3 grid and
   written as LinearRaw, for readers without support for staggered layouts.
-- **`keep`**: it is written at stage 1 with its CFALayout, its 2x4 or 4x2 pattern
-  and the DefaultCrop in raw coordinates, which may have half pixels. Its
-  DefaultScale includes the doubling of the stage 3 grid, so that readers give
-  the image its aspect ratio. This requires DNGBackwardVersion 1.1; with a lower maximum, the data is demosaiced
-  with a warning.
+- **`keep`**: it is written at stage 1 with its CFALayout, its 2x4 or 4x2
+  pattern and the DefaultCrop in raw coordinates, which may have half pixels.
+  Its DefaultScale includes the doubling of the stage 3 grid, so that readers
+  give the image its aspect ratio. This requires DNGBackwardVersion 1.1; with a
+  lower maximum, the data is demosaiced with a warning.
 
 The DNG preview and thumbnail are the embedded preview of the raw file. If the
 raw file has none, or with `--dng-force-preview`, they are rendered with the
@@ -559,8 +565,9 @@ exposure. An explicit `--exposure` still applies.
   --color-space prophoto` writes linear ProPhoto RGB before the profile render.
   With `huesatmap`, it is the matrix alone.
 - `--skip-steps all` writes the raw image in raw values, for example a dark
-  frame for `--dark-frame`: `dnglab process-raw --skip-steps all dark.CR2 dark.pgm`.
-- `--highlights clip`, no noise reduction (`--denoise-luma 0 --denoise-chroma 0`)
-  and no sharpening (`--sharpen 0`) give results that compare well with other DNG
-  readers.
+  frame for `--dark-frame`:
+  `dnglab process-raw --skip-steps all dark.CR2 dark.pgm`.
+- `--highlights clip`, no noise reduction
+  (`--denoise-luma 0 --denoise-chroma 0`) and no sharpening (`--sharpen 0`) give
+  results that compare well with other DNG readers.
 - The `full_render` example prints the plan of a sample image.

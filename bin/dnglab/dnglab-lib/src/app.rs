@@ -1,4 +1,4 @@
-// SPDX-License-Identifier: LGPL-2.1
+// SPDX-License-Identifier: LGPL-2.1-only
 // Copyright 2021 Daniel Vogelbacher <daniel@chaospixel.com>
 
 use std::{ffi::OsStr, path::PathBuf};
@@ -187,6 +187,7 @@ pub fn create_app() -> Command {
 
   command!()
     .about("DNGLab - A camera raw utility and DNG converter")
+    .after_help("This product includes DNG technology under license by Adobe.")
     .subcommand_required(true)
     .arg_required_else_help(true)
     .arg(
